@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POVIS — POV Design Intelligence System</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Share+Tech+Mono&family=Noto+Sans+KR:wght@300;400;500&display=swap');
+
+:root {
+  --bg:#010810; --blue:#0af; --blue2:#07f; --blue3:#05c;
+  --cyan:#0ff; --dim:rgba(0,170,255,0.25); --dim2:rgba(0,170,255,0.12);
+  --text:#a8d8ff; --text2:#4a7ea8;
+  --gold:#fa0; --danger:#f44; --success:#0f8;
+  --grid:rgba(0,170,255,0.055);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;background:var(--bg);}
+body{font-family:'Share Tech Mono',monospace;color:var(--text);display:flex;flex-direction:column;position:relative;}
+
+body::before{content:'';position:fixed;inset:0;z-index:0;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:44px 44px;pointer-events:none;}
+body::after{content:'';position:fixed;inset:0;z-index:0;
+  background:radial-gradient(ellipse at 50% 50%,transparent 20%,rgba(1,8,16,0.75) 80%);pointer-events:none;}
+
+.scanline{position:fixed;top:0;left:0;right:0;height:2px;z-index:1000;
+  background:linear-gradient(90deg,transparent,var(--blue),var(--cyan),var(--blue),transparent);
+  opacity:0.35;animation:scandown 5s linear infinite;pointer-events:none;}
+@keyframes scandown{from{top:0}to{top:100vh}}
+
+/* ─── HEADER ─── */
+header{flex-shrink:0;position:relative;z-index:10;
+  border-bottom:1px solid var(--dim);
+  background:linear-gradient(180deg,rgba(0,8,22,0.97) 0%,rgba(0,4,14,0.93) 100%);
+  padding:10px 22px;display:flex;align-items:center;gap:14px;}
+
+.hc{position:absolute;width:14px;height:14px;border-color:var(--blue);border-style:solid;}
+.hc.tl{top:5px;left:5px;border-width:2px 0 0 2px;}
+.hc.tr{top:5px;right:5px;border-width:2px 2px 0 0;}
+.hc.bl{bottom:5px;left:5px;border-width:0 0 2px 2px;}
+.hc.br{bottom:5px;right:5px;border-width:0 2px 2px 0;}
+
+.logo-main{font-family:'Orbitron',monospace;font-size:19px;font-weight:900;
+  color:var(--blue);letter-spacing:0.22em;
+  text-shadow:0 0 18px var(--blue),0 0 36px var(--blue2);}
+.logo-sub{font-size:8px;color:var(--text2);letter-spacing:0.14em;text-transform:uppercase;margin-top:1px;}
+
+.hdiv{width:1px;height:34px;background:var(--dim);flex-shrink:0;}
+
+.nav-tabs{display:flex;gap:3px;}
+.nav-tab{font-family:'Orbitron',monospace;font-size:9px;font-weight:700;
+  letter-spacing:0.14em;padding:6px 14px;border:1px solid var(--blue3);border-radius:2px;
+  background:transparent;color:var(--text2);cursor:pointer;transition:all 0.18s;text-transform:uppercase;}
+.nav-tab.active{background:rgba(0,170,255,0.13);color:var(--cyan);border-color:var(--blue);box-shadow:0 0 10px var(--dim);}
+.nav-tab:hover:not(.active){color:var(--text);border-color:var(--blue2);}
+
+.hdr{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.apidot{width:7px;height:7px;border-radius:50%;background:var(--text2);transition:all 0.3s;flex-shrink:0;}
+.apidot.ok{background:var(--success);box-shadow:0 0 6px var(--success);animation:pulse 2s infinite;}
+.apidot.err{background:var(--danger);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.45}}
+.api-lbl{font-size:9px;color:var(--text2);letter-spacing:0.1em;}
+.api-input{background:rgba(0,170,255,0.05);border:1px solid var(--blue3);border-radius:2px;
+  padding:5px 11px;color:var(--cyan);font-family:'Share Tech Mono',monospace;font-size:10px;
+  width:255px;outline:none;letter-spacing:0.05em;transition:border-color 0.2s,box-shadow 0.2s;}
+.api-input:focus{border-color:var(--blue);box-shadow:0 0 8px var(--dim2);}
+.api-input::placeholder{color:var(--text2);opacity:0.45;}
+
+/* ─── LAYOUT ─── */
+.body-wrap{flex:1;display:flex;overflow:hidden;position:relative;z-index:5;}
+
+/* ─── SIDEBAR ─── */
+.sidebar{width:218px;flex-shrink:0;border-right:1px solid var(--dim);
+  background:rgba(0,4,18,0.82);display:flex;flex-direction:column;overflow:hidden;}
+.sb-hd{padding:9px 14px;border-bottom:1px solid var(--dim);
+  font-family:'Orbitron',monospace;font-size:8px;color:var(--blue);letter-spacing:0.22em;text-transform:uppercase;}
+.sb-body{flex:1;overflow-y:auto;}
+.sb-gt{padding:8px 14px 3px;font-size:8px;color:var(--text2);letter-spacing:0.14em;text-transform:uppercase;
+  display:flex;align-items:center;gap:6px;}
+.sb-gt::after{content:'';flex:1;height:1px;background:var(--dim2);}
+
+.mem-item{margin:3px 10px;background:rgba(0,170,255,0.04);border:1px solid rgba(0,170,255,0.14);
+  border-radius:2px;padding:5px 8px;font-size:10px;color:var(--text2);cursor:pointer;
+  transition:all 0.14s;position:relative;line-height:1.4;}
+.mem-item:hover{border-color:var(--dim);color:var(--text);background:rgba(0,170,255,0.08);}
+.mem-del{position:absolute;top:4px;right:6px;font-size:9px;color:var(--text2);
+  cursor:pointer;opacity:0;transition:opacity 0.14s;}
+.mem-item:hover .mem-del{opacity:1;}
+.mem-del:hover{color:var(--danger);}
+
+.hist-item{margin:3px 10px;background:rgba(0,170,255,0.03);border:1px solid rgba(0,170,255,0.11);
+  border-radius:2px;padding:5px 8px;cursor:pointer;transition:all 0.14s;}
+.hist-item:hover{border-color:var(--dim);background:rgba(0,170,255,0.08);}
+.hist-time{font-size:8px;color:var(--text2);}
+.hist-title{font-size:10px;color:var(--text);margin-top:2px;line-height:1.3;}
+
+.sb-foot{border-top:1px solid var(--dim);padding:7px 9px;display:flex;gap:4px;}
+.mem-inp{flex:1;background:rgba(0,170,255,0.05);border:1px solid var(--blue3);border-radius:2px;
+  padding:5px 8px;color:var(--cyan);font-family:'Share Tech Mono',monospace;font-size:10px;outline:none;}
+.mem-inp:focus{border-color:var(--blue);}
+.mem-inp::placeholder{color:var(--text2);opacity:0.4;}
+.btn-madd{background:rgba(0,170,255,0.13);border:1px solid var(--blue);border-radius:2px;
+  padding:5px 9px;color:var(--blue);font-family:'Orbitron',monospace;font-size:10px;
+  cursor:pointer;transition:all 0.14s;}
+.btn-madd:hover{background:rgba(0,170,255,0.25);}
+
+/* ─── MAIN ─── */
+.main-area{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.view-area{flex:1;display:flex;overflow:hidden;}
+
+/* ORGANIZER */
+.organizer-view{flex:1;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;}
+.organizer-view.hidden{display:none;}
+
+.input-panel{display:flex;flex-direction:column;border-right:1px solid var(--dim);}
+.panel-hd{padding:7px 16px;border-bottom:1px solid var(--dim);display:flex;align-items:center;
+  justify-content:space-between;flex-shrink:0;background:rgba(0,170,255,0.025);}
+.panel-lbl{font-family:'Orbitron',monospace;font-size:8px;font-weight:700;
+  letter-spacing:0.2em;color:var(--blue);text-transform:uppercase;}
+.mode-row{display:flex;gap:3px;}
+.mode-tab{padding:3px 8px;font-size:9px;font-family:'Share Tech Mono',monospace;letter-spacing:0.07em;
+  border:1px solid var(--blue3);border-radius:2px;background:transparent;color:var(--text2);
+  cursor:pointer;transition:all 0.14s;}
+.mode-tab.active{background:rgba(0,170,255,0.18);color:var(--cyan);border-color:var(--blue);}
+
+.ex-bar{padding:5px 16px;display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--dim2);flex-shrink:0;}
+.ex-btn{font-family:'Share Tech Mono',monospace;font-size:9px;background:rgba(0,170,255,0.04);
+  border:1px solid rgba(0,170,255,0.18);border-radius:20px;padding:3px 10px;
+  color:var(--text2);cursor:pointer;transition:all 0.14s;}
+.ex-btn:hover{border-color:var(--blue);color:var(--cyan);}
+
+textarea.main-inp{flex:1;background:transparent;border:none;outline:none;resize:none;
+  color:var(--cyan);font-family:'Share Tech Mono',monospace;font-size:12px;line-height:1.9;
+  padding:14px 16px;caret-color:var(--blue);}
+textarea.main-inp::placeholder{color:rgba(0,170,255,0.18);}
+
+.input-foot{padding:8px 16px;border-top:1px solid var(--dim);display:flex;align-items:center;
+  justify-content:space-between;flex-shrink:0;background:rgba(0,170,255,0.02);}
+.foot-l{display:flex;gap:6px;align-items:center;}
+.btn-sm{font-family:'Share Tech Mono',monospace;font-size:9px;background:transparent;
+  border:1px solid rgba(0,170,255,0.22);border-radius:2px;padding:5px 10px;
+  color:var(--text2);cursor:pointer;transition:all 0.14s;}
+.btn-sm:hover{border-color:var(--blue);color:var(--text);}
+.char-info{font-size:9px;color:var(--text2);}
+
+.btn-run{font-family:'Orbitron',monospace;font-size:10px;font-weight:700;
+  letter-spacing:0.16em;text-transform:uppercase;
+  background:rgba(0,170,255,0.09);border:1px solid var(--blue);border-radius:2px;
+  padding:8px 20px;color:var(--cyan);cursor:pointer;transition:all 0.2s;
+  white-space:nowrap;position:relative;overflow:hidden;}
+.btn-run::before{content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(0,170,255,0.18),transparent);
+  transform:translateX(-100%);transition:transform 0.4s;}
+.btn-run:hover::before{transform:translateX(100%);}
+.btn-run:hover{box-shadow:0 0 14px var(--dim),0 0 28px var(--dim2);}
+.btn-run:disabled{opacity:0.22;cursor:not-allowed;box-shadow:none;}
+.btn-run:disabled::before{display:none;}
+
+/* OUTPUT PANEL */
+.output-panel{display:flex;flex-direction:column;background:rgba(0,2,10,0.55);}
+.output-hd{padding:7px 16px;border-bottom:1px solid var(--dim);display:flex;align-items:center;
+  justify-content:space-between;flex-shrink:0;background:rgba(0,170,255,0.025);}
+.out-acts{display:flex;gap:4px;}
+.btn-act{font-family:'Share Tech Mono',monospace;font-size:9px;background:transparent;
+  border:1px solid rgba(0,170,255,0.18);border-radius:2px;padding:4px 9px;
+  color:var(--text2);cursor:pointer;transition:all 0.14s;}
+.btn-act:hover{border-color:var(--blue);color:var(--cyan);}
+
+.output-body{flex:1;overflow-y:auto;padding:12px 13px;}
+
+/* EMPTY / RADAR */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:100%;gap:14px;color:rgba(0,170,255,0.2);text-align:center;}
+.radar-wrap{position:relative;width:130px;height:130px;}
+.rr{position:absolute;border-radius:50%;border:1px solid rgba(0,170,255,0.14);
+  top:50%;left:50%;transform:translate(-50%,-50%);}
+.rr:nth-child(1){width:130px;height:130px;}
+.rr:nth-child(2){width:90px;height:90px;}
+.rr:nth-child(3){width:52px;height:52px;}
+.rr:nth-child(4){width:20px;height:20px;background:rgba(0,170,255,0.12);}
+.radar-sweep{position:absolute;top:0;left:0;width:100%;height:100%;border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 65%,rgba(0,170,255,0.22) 100%);
+  animation:sweep 3s linear infinite;}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.rc-h,.rc-v{position:absolute;background:rgba(0,170,255,0.18);top:50%;left:50%;transform:translate(-50%,-50%);}
+.rc-h{width:130px;height:1px;}
+.rc-v{width:1px;height:130px;}
+.empty-lbl{font-family:'Orbitron',monospace;font-size:9px;letter-spacing:0.22em;}
+
+/* LOADING */
+.loading-state{display:none;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:14px;}
+.loading-state.show{display:flex;}
+.loading-msg{font-size:10px;color:var(--text2);letter-spacing:0.1em;}
+.ldots::after{content:'';animation:ldots 1.5s steps(4,end) infinite;}
+@keyframes ldots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+
+/* RESULT CARDS */
+.result-section{margin-bottom:9px;border:1px solid rgba(0,170,255,0.18);border-radius:2px;
+  overflow:hidden;animation:fadeUp 0.2s ease both;position:relative;}
+.result-section::before{content:'';position:absolute;top:0;left:0;width:2px;height:100%;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+.sec-lbl{padding:5px 11px;font-family:'Orbitron',monospace;font-size:8px;font-weight:700;
+  letter-spacing:0.2em;text-transform:uppercase;border-bottom:1px solid rgba(0,170,255,0.13);
+  display:flex;align-items:center;gap:6px;background:rgba(0,170,255,0.04);}
+.sec-body{padding:9px 11px;font-size:11px;line-height:1.9;white-space:pre-wrap;
+  color:var(--text);font-family:'Share Tech Mono',monospace;}
+
+.s-summary::before{background:var(--blue);}   .s-summary .sec-lbl{color:var(--blue);}
+.s-site::before{background:#a78bfa;}           .s-site .sec-lbl{color:#a78bfa;}
+.s-request::before{background:var(--success);} .s-request .sec-lbl{color:var(--success);}
+.s-check::before{background:var(--gold);}      .s-check .sec-lbl{color:var(--gold);}
+.s-todo::before{background:#f472b6;}           .s-todo .sec-lbl{color:#f472b6;}
+.s-internal::before{background:var(--cyan);}   .s-internal .sec-lbl{color:var(--cyan);}
+.s-reply::before{background:#c084fc;}          .s-reply .sec-lbl{color:#c084fc;}
+.s-next::before{background:var(--success);}    .s-next .sec-lbl{color:var(--success);}
+
+.copyable{background:rgba(0,170,255,0.04);border-radius:2px;padding:9px 11px;
+  font-size:11px;line-height:1.9;white-space:pre-wrap;color:var(--text);
+  font-family:'Share Tech Mono',monospace;
+  border-left:2px solid rgba(0,170,255,0.28);cursor:pointer;
+  transition:border-color 0.14s;position:relative;}
+.copyable:hover{border-left-color:var(--blue);}
+.copy-hint{position:absolute;top:6px;right:8px;font-size:8px;color:var(--text2);
+  background:rgba(0,10,28,0.9);padding:1px 5px;border-radius:2px;
+  opacity:0;transition:opacity 0.14s;pointer-events:none;}
+.copyable:hover .copy-hint{opacity:1;}
+
+/* ─── CHAT ─── */
+.chat-view{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.chat-view.hidden{display:none;}
+.chat-msgs{flex:1;overflow-y:auto;padding:12px 18px;display:flex;flex-direction:column;gap:9px;}
+
+.msg{display:flex;gap:9px;max-width:84%;}
+.msg.user{align-self:flex-end;flex-direction:row-reverse;}
+.msg-av{width:28px;height:28px;border-radius:2px;flex-shrink:0;margin-top:2px;
+  display:flex;align-items:center;justify-content:center;font-size:10px;
+  border:1px solid var(--blue3);background:rgba(0,170,255,0.07);
+  font-family:'Orbitron',monospace;font-weight:700;color:var(--blue);}
+.msg.user .msg-av{background:rgba(0,170,255,0.18);border-color:var(--blue);color:var(--cyan);}
+.msg-bubble{padding:8px 12px;font-size:11px;line-height:1.8;
+  font-family:'Share Tech Mono',monospace;white-space:pre-wrap;border-radius:2px;}
+.msg.assistant .msg-bubble{background:rgba(0,170,255,0.05);border:1px solid rgba(0,170,255,0.18);
+  color:var(--text);border-radius:2px 9px 9px 9px;}
+.msg.user .msg-bubble{background:rgba(0,170,255,0.13);border:1px solid var(--blue3);
+  color:var(--cyan);border-radius:9px 2px 9px 9px;}
+
+.browser-bar{border-top:1px solid var(--dim);padding:5px 16px;display:flex;gap:5px;
+  align-items:center;flex-wrap:wrap;background:rgba(0,170,255,0.02);}
+.browser-lbl{font-size:8px;color:var(--text2);letter-spacing:0.12em;text-transform:uppercase;}
+.browser-btn{font-family:'Share Tech Mono',monospace;font-size:9px;
+  background:rgba(0,170,255,0.04);border:1px solid rgba(0,170,255,0.18);border-radius:2px;
+  padding:4px 10px;color:var(--text2);cursor:pointer;transition:all 0.14s;}
+.browser-btn:hover{border-color:var(--success);color:var(--success);}
+
+.chat-input-area{border-top:1px solid var(--dim);padding:9px 15px;display:flex;gap:8px;
+  align-items:flex-end;background:rgba(0,170,255,0.02);}
+.chat-ta{flex:1;background:rgba(0,170,255,0.05);border:1px solid var(--blue3);border-radius:2px;
+  padding:7px 11px;color:var(--cyan);font-family:'Share Tech Mono',monospace;font-size:11px;
+  outline:none;resize:none;min-height:37px;max-height:108px;line-height:1.6;
+  transition:border-color 0.2s,box-shadow 0.2s;caret-color:var(--blue);}
+.chat-ta:focus{border-color:var(--blue);box-shadow:0 0 7px var(--dim2);}
+.chat-ta::placeholder{color:rgba(0,170,255,0.18);}
+.btn-send{font-family:'Orbitron',monospace;font-size:9px;font-weight:700;letter-spacing:0.13em;
+  text-transform:uppercase;background:rgba(0,170,255,0.09);border:1px solid var(--blue);
+  border-radius:2px;padding:8px 13px;color:var(--cyan);cursor:pointer;transition:all 0.2s;
+  white-space:nowrap;align-self:flex-end;}
+.btn-send:hover{background:rgba(0,170,255,0.2);box-shadow:0 0 9px var(--dim);}
+.btn-send:disabled{opacity:0.22;cursor:not-allowed;box-shadow:none;}
+
+.typing{display:flex;gap:3px;align-items:center;padding:2px 0;}
+.typing span{width:5px;height:5px;border-radius:50%;background:var(--blue);animation:blink 1.2s infinite;}
+.typing span:nth-child(2){animation-delay:.2s;}
+.typing span:nth-child(3){animation-delay:.4s;}
+@keyframes blink{0%,80%,100%{opacity:0.12}40%{opacity:1}}
+
+/* STATUS BAR */
+.statusbar{flex-shrink:0;height:23px;padding:0 16px;border-top:1px solid var(--dim);
+  background:rgba(0,4,16,0.92);display:flex;align-items:center;gap:12px;
+  font-size:9px;color:var(--text2);letter-spacing:0.08em;}
+.sb-seg{display:flex;align-items:center;gap:5px;}
+.sb-dot{width:4px;height:4px;border-radius:50%;background:var(--text2);}
+.sb-dot.ok{background:var(--success);box-shadow:0 0 4px var(--success);}
+.sb-clk{margin-left:auto;font-family:'Orbitron',monospace;font-size:10px;
+  color:var(--blue);letter-spacing:0.12em;text-shadow:0 0 8px var(--blue2);}
+
+/* TOAST */
+.toast{position:fixed;bottom:16px;right:16px;z-index:999;
+  font-family:'Orbitron',monospace;font-size:9px;letter-spacing:0.12em;
+  background:rgba(0,255,136,0.12);border:1px solid var(--success);color:var(--success);
+  padding:7px 15px;border-radius:2px;transform:translateY(36px);opacity:0;
+  transition:all 0.18s;pointer-events:none;}
+.toast.show{transform:translateY(0);opacity:1;}
+
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--blue3);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<div class="scanline"></div>
+
+<header>
+  <div class="hc tl"></div><div class="hc tr"></div>
+  <div class="hc bl"></div><div class="hc br"></div>
+  <div>
+    <div class="logo-main">P.O.V.I.S</div>
+    <div class="logo-sub">POV Design Intelligence System · MARK I</div>
+  </div>
+  <div class="hdiv"></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchView('organizer',this)">⚡ 업무 정리</button>
+    <button class="nav-tab" onclick="switchView('chat',this)">◈ 대화</button>
+  </div>
+  <div class="hdr">
+    <div class="apidot" id="apiDot"></div>
+    <span class="api-lbl" id="apiLbl">OFFLINE</span>
+    <input class="api-input" type="password" id="apiKey"
+      placeholder="sk-ant-api03-... API KEY" oninput="onApiKey()"/>
+  </div>
+</header>
+
+<div class="body-wrap">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sb-hd">◈ MEMORY · LOG</div>
+    <div class="sb-body">
+      <div class="sb-gt">MEMORY</div>
+      <div id="memList"></div>
+      <div class="sb-gt" style="margin-top:6px">HISTORY</div>
+      <div id="histList"></div>
+    </div>
+    <div class="sb-foot">
+      <input class="mem-inp" id="newMemInput" placeholder="기억시킬 내용…"
+        onkeydown="if(event.key==='Enter')addMemory()"/>
+      <button class="btn-madd" onclick="addMemory()">+</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main-area">
+    <div class="view-area">
+
+      <!-- 정리 탭 -->
+      <div class="organizer-view" id="organizerView">
+        <div class="input-panel">
+          <div class="panel-hd">
+            <span class="panel-lbl">INPUT</span>
+            <div class="mode-row">
+              <button class="mode-tab active" onclick="setMode(this,'전화/카톡')">전화·카톡</button>
+              <button class="mode-tab" onclick="setMode(this,'이메일')">이메일</button>
+              <button class="mode-tab" onclick="setMode(this,'클레임')">클레임</button>
+              <button class="mode-tab" onclick="setMode(this,'회의')">회의</button>
+            </div>
+          </div>
+          <div class="ex-bar">
+            <button class="ex-btn" onclick="loadEx(0)">▶ 전화 예시</button>
+            <button class="ex-btn" onclick="loadEx(1)">▶ 클레임 예시</button>
+            <button class="ex-btn" onclick="loadEx(2)">▶ 디자인 요청</button>
+          </div>
+          <textarea class="main-inp" id="inputText"
+            placeholder="// 거래처 전화, 카카오톡, 이메일, 회의 내용 입력&#10;// 두서없어도 괜찮습니다. POVIS가 정리합니다."></textarea>
+          <div class="input-foot">
+            <div class="foot-l">
+              <button class="btn-sm" onclick="clearInput()">CLEAR</button>
+              <span class="char-info" id="charCount">0 CHARS</span>
+            </div>
+            <button class="btn-run" id="runBtn" onclick="runOrganize()" disabled>⚡ EXECUTE</button>
+          </div>
+        </div>
+
+        <div class="output-panel">
+          <div class="output-hd">
+            <span class="panel-lbl">OUTPUT</span>
+            <div class="out-acts">
+              <button class="btn-act" onclick="copyAll()">COPY ALL</button>
+              <button class="btn-act" onclick="saveResult()">SAVE</button>
+            </div>
+          </div>
+          <div class="output-body" id="outputBody">
+            <div class="empty-state" id="emptyState">
+              <div class="radar-wrap">
+                <div class="rr"></div><div class="rr"></div>
+                <div class="rr"></div><div class="rr"></div>
+                <div class="rc-h"></div><div class="rc-v"></div>
+                <div class="radar-sweep"></div>
+              </div>
+              <div class="empty-lbl">AWAITING INPUT</div>
+            </div>
+            <div class="loading-state" id="loadingState">
+              <div class="radar-wrap" style="width:90px;height:90px">
+                <div class="rr" style="width:90px;height:90px"></div>
+                <div class="rr" style="width:62px;height:62px"></div>
+                <div class="rr" style="width:36px;height:36px"></div>
+                <div class="rr" style="width:14px;height:14px"></div>
+                <div class="rc-h" style="width:90px"></div>
+                <div class="rc-v" style="height:90px"></div>
+                <div class="radar-sweep"></div>
+              </div>
+              <div class="loading-msg">POVIS PROCESSING<span class="ldots"></span></div>
+            </div>
+            <div id="resultContent"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 대화 탭 -->
+      <div class="chat-view hidden" id="chatView">
+        <div class="chat-msgs" id="chatMsgs">
+          <div class="msg assistant">
+            <div class="msg-av">PV</div>
+            <div class="msg-bubble">SYS: POVIS ONLINE.
+안녕하세요, 홍태원 차장님. 무엇을 도와드릴까요?
+업무 내용, 거래처 대응, 문구 작성 등 자유롭게 입력해 주세요.</div>
+          </div>
+        </div>
+        <div class="browser-bar">
+          <span class="browser-lbl">QUICK LAUNCH ›</span>
+          <button class="browser-btn" onclick="openSite('https://www.youtube.com')">▶ YOUTUBE</button>
+          <button class="browser-btn" onclick="openSite('https://drive.google.com')">◈ DRIVE</button>
+          <button class="browser-btn" onclick="openSite('https://calendar.google.com')">◷ CALENDAR</button>
+          <button class="browser-btn" onclick="openSite('https://www.jejungbo.kr')">⬡ 정비사업정보몽땅</button>
+          <button class="browser-btn" onclick="openSite('https://console.anthropic.com')">⚙ API CONSOLE</button>
+        </div>
+        <div class="chat-input-area">
+          <textarea class="chat-ta" id="chatInput"
+            placeholder="// 자유롭게 입력 (Enter: 전송 / Shift+Enter: 줄바꿈)"
+            onkeydown="chatKey(event)" oninput="autoResize(this)" rows="1"></textarea>
+          <button class="btn-send" id="sendBtn" onclick="sendChat()" disabled>SEND ▶</button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="statusbar">
+      <div class="sb-seg"><div class="sb-dot" id="sbDot"></div><span id="sbText">API KEY REQUIRED</span></div>
+      <span>//</span><span>POV DESIGN · 홍태원 차장</span>
+      <span>//</span><span id="sbMode">MODE: 전화·카톡</span>
+      <div class="sb-clk" id="clock">00:00:00</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let currentMode='전화/카톡',lastResult='',chatHistory=[];
+let memories=JSON.parse(localStorage.getItem('povis_mem')||'[]');
+let history=JSON.parse(localStorage.getItem('povis_hist')||'[]');
+
+const EXAMPLES=[
+`한산엘테크 이정익 과장 전화.
+현진에버빌엠파이어 대구 24대.
+후면 중앙벽 핸드레일 디자인 요청.
+현진에버빌 3종안에 사용된 전장품, 천정, 바닥을 N27434 수성아크로 패턴으로 적용.
+기타층 카브메탈그래픽은 수성아크로 패턴.
+기준층 글라스도어. 카도어 듀얼컬러 비드블라스트.
+디자인팀에 전달 필요.`,
+`동진이엘 이경호 과장 전화.
+이번에 납품한 PM19 브론즈 색상이 현장 사진이랑 다르다고 함.
+샘플보다 훨씬 어둡다고. 재시공 얘기까지 나옴.
+사진 받아야 하고 원인 파악 먼저 해야 함. 이번 주 안에 확인 요청.`,
+`후지테크 피광희 소장 연락.
+삼성의료원 18호기 바리솔 재시공 건.
+기존 바리솔 패널 일부 들뜸 현상 발생. 시공 업체는 자재 문제라고 주장.
+현장 실측 다시 필요할 수 있음. 납기 재협의 필요.
+내부적으로 바리솔 공급사에 먼저 확인 필요.`
+];
+
+function getKey(){return document.getElementById('apiKey').value.trim();}
+
+function buildSys(){
+  const mem=memories.length?'\n\n[MEMORY]\n'+memories.map((m,i)=>`${i+1}. ${m}`).join('\n'):'';
+  return `너는 포브디자인 홍태원 차장의 전담 업무 비서 POVIS다.
+[회사] 포브디자인(POV Design), 건축내장재·인테리어판넬·엘리베이터클래딩
+[거래처] TK엘리베이터(정세롬·심충섭·최은형), 후지테크(피광희소장), 오티스(박철소장), 현대엘리베이터(이승후·전재우), 동진이엘(이경호과장), 한산엘테크
+[견적번호] FY26-MM-XXX형식
+[클레임] 즉시책임인정금지, 사진·위치·범위먼저요청, 원인분석후조치안제시${mem}
+[규칙] 한국어답변, 실무자가바로복사해서쓸수있게, 불확실한내용은확인필요표시`;
+}
+
+function buildOrgSys(){
+  return buildSys()+`
+입력내용을 아래 8개 섹션으로 정리. 정확히 "===섹션명===" 형식.
+===업무요약=== (한문장핵심요약)
+===현장정보=== 현장명: / 거래처: / 담당자: / 수량규모:
+===요청사항=== (번호붙여항목분리)
+===확인필요=== (불확실한내용만)
+===할일=== (우선순위순)
+===내부전달=== (디자인팀/생산팀전달문구. 바로복사가능)
+===거래처회신=== (거래처회신. 공손·명확·책임단정금지)
+===다음액션=== (날짜/기한포함)`;
+}
+
+async function callAPI(messages,system){
+  const r=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','x-api-key':getKey(),
+      'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2000,system,messages})
+  });
+  if(!r.ok){const e=await r.json();throw new Error(e.error?.message||`오류 ${r.status}`);}
+  return (await r.json()).content[0].text;
+}
+
+async function runOrganize(){
+  const text=document.getElementById('inputText').value.trim();
+  if(!text||!getKey())return;
+  document.getElementById('emptyState').style.display='none';
+  document.getElementById('resultContent').innerHTML='';
+  document.getElementById('loadingState').classList.add('show');
+  document.getElementById('runBtn').disabled=true;
+  try{
+    const raw=await callAPI([{role:'user',content:`[MODE:${currentMode}]\n\n${text}`}],buildOrgSys());
+    lastResult=raw; renderResult(raw); saveHist(text,raw);
+  }catch(e){
+    document.getElementById('resultContent').innerHTML=
+      `<div style="color:var(--danger);padding:14px;font-size:11px">// ERROR: ${e.message}</div>`;
+  }finally{
+    document.getElementById('loadingState').classList.remove('show');
+    document.getElementById('runBtn').disabled=false; checkRun();
+  }
+}
+
+const SEC={
+  '업무요약':{cls:'s-summary',icon:'◈',label:'SUMMARY'},
+  '현장정보':{cls:'s-site',icon:'⬡',label:'SITE INFO'},
+  '요청사항':{cls:'s-request',icon:'◎',label:'REQUEST'},
+  '확인필요':{cls:'s-check',icon:'⚠',label:'VERIFY'},
+  '할일':{cls:'s-todo',icon:'▶',label:'TODO'},
+  '내부전달':{cls:'s-internal',icon:'◤',label:'INTERNAL',copy:true},
+  '거래처회신':{cls:'s-reply',icon:'◈',label:'REPLY',copy:true},
+  '다음액션':{cls:'s-next',icon:'→',label:'NEXT ACTION'}
+};
+
+function renderResult(raw){
+  const parts=raw.split(/===([^=]+)===/),secs=[];
+  for(let i=1;i<parts.length;i+=2){const k=parts[i].trim(),b=(parts[i+1]||'').trim();if(k&&b)secs.push({k,b});}
+  document.getElementById('resultContent').innerHTML=secs.map((s,i)=>{
+    const m=SEC[s.k]||{cls:'',icon:'·',label:s.k};
+    const body=m.copy
+      ?`<div class="copyable" onclick="copySec(this)">${esc(s.b)}<span class="copy-hint">CLICK TO COPY</span></div>`
+      :`<div class="sec-body">${esc(s.b)}</div>`;
+    return `<div class="result-section ${m.cls}" style="animation-delay:${i*.05}s"><div class="sec-lbl">${m.icon} ${m.label}</div>${body}</div>`;
+  }).join('');
+}
+
+async function sendChat(){
+  const inp=document.getElementById('chatInput'),text=inp.value.trim();
+  if(!text||!getKey())return;
+  appendMsg('user',text); chatHistory.push({role:'user',content:text});
+  inp.value=''; autoResize(inp); document.getElementById('sendBtn').disabled=true;
+  const tid='t'+Date.now(); appendTyping(tid);
+  try{
+    const r=await callAPI(chatHistory,buildSys());
+    removeTyping(tid); chatHistory.push({role:'assistant',content:r}); appendMsg('assistant',r);
+  }catch(e){removeTyping(tid);appendMsg('assistant','// ERROR: '+e.message);}
+  finally{document.getElementById('sendBtn').disabled=!getKey().startsWith('sk-ant-');}
+}
+
+function appendMsg(role,text){
+  const w=document.getElementById('chatMsgs'),av=role==='user'?'HT':'PV';
+  const d=document.createElement('div');
+  d.className=`msg ${role}`;
+  d.innerHTML=`<div class="msg-av">${av}</div><div class="msg-bubble">${esc(text)}</div>`;
+  w.appendChild(d);w.scrollTop=w.scrollHeight;
+}
+function appendTyping(id){
+  const w=document.getElementById('chatMsgs'),d=document.createElement('div');
+  d.className='msg assistant';d.id=id;
+  d.innerHTML=`<div class="msg-av">PV</div><div class="msg-bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  w.appendChild(d);w.scrollTop=w.scrollHeight;
+}
+function removeTyping(id){document.getElementById(id)?.remove();}
+function chatKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}}
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,108)+'px';}
+
+function saveMem(){localStorage.setItem('povis_mem',JSON.stringify(memories));}
+function addMemory(){
+  const inp=document.getElementById('newMemInput'),v=inp.value.trim();if(!v)return;
+  memories.push(v);saveMem();inp.value='';renderSidebar();showToast('MEMORY SAVED');
+}
+function delMem(i){memories.splice(i,1);saveMem();renderSidebar();}
+
+function saveHist(input,output){
+  const now=new Date();
+  const t=`${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  history.unshift({time:t,title:input.slice(0,28).replace(/\n/g,' '),output});
+  if(history.length>30)history.pop();
+  localStorage.setItem('povis_hist',JSON.stringify(history));renderSidebar();
+}
+function loadHist(i){
+  const item=history[i];if(!item)return;
+  lastResult=item.output;renderResult(item.output);
+  document.getElementById('emptyState').style.display='none';
+  document.querySelectorAll('.nav-tab')[0].click();
+}
+
+function renderSidebar(){
+  document.getElementById('memList').innerHTML=memories.length
+    ?memories.map((m,i)=>`<div class="mem-item">${esc(m.length>34?m.slice(0,34)+'…':m)}<span class="mem-del" onclick="delMem(${i})">✕</span></div>`).join('')
+    :`<div style="padding:5px 14px;font-size:9px;color:rgba(0,170,255,0.18)">// EMPTY</div>`;
+  document.getElementById('histList').innerHTML=history.length
+    ?history.map((h,i)=>`<div class="hist-item" onclick="loadHist(${i})"><div class="hist-time">${h.time}</div><div class="hist-title">${esc(h.title)}</div></div>`).join('')
+    :`<div style="padding:5px 14px;font-size:9px;color:rgba(0,170,255,0.18)">// EMPTY</div>`;
+}
+
+function switchView(v,el){
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  if(el)el.classList.add('active');
+  document.getElementById('organizerView').classList.toggle('hidden',v!=='organizer');
+  document.getElementById('chatView').classList.toggle('hidden',v!=='chat');
+}
+function setMode(el,mode){
+  document.querySelectorAll('.mode-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');currentMode=mode;
+  document.getElementById('sbMode').textContent=`MODE: ${mode}`;
+}
+function loadEx(i){document.getElementById('inputText').value=EXAMPLES[i];updateChar();}
+function clearInput(){
+  document.getElementById('inputText').value='';updateChar();
+  document.getElementById('resultContent').innerHTML='';
+  document.getElementById('emptyState').style.display='flex';lastResult='';
+}
+document.getElementById('inputText').addEventListener('input',updateChar);
+function updateChar(){
+  const l=document.getElementById('inputText').value.length;
+  document.getElementById('charCount').textContent=`${l.toLocaleString()} CHARS`;checkRun();
+}
+function onApiKey(){
+  const ok=getKey().startsWith('sk-ant-');
+  document.getElementById('apiDot').className='apidot '+(ok?'ok':'err');
+  document.getElementById('apiLbl').textContent=ok?'ONLINE':'OFFLINE';
+  document.getElementById('sbDot').className='sb-dot '+(ok?'ok':'');
+  document.getElementById('sbText').textContent=ok?'POVIS ONLINE · CLAUDE CONNECTED':'API KEY REQUIRED';
+  document.getElementById('sendBtn').disabled=!ok;checkRun();
+}
+function checkRun(){
+  document.getElementById('runBtn').disabled=
+    !(getKey().startsWith('sk-ant-')&&document.getElementById('inputText').value.trim().length>0);
+}
+function copyAll(){if(!lastResult)return;navigator.clipboard.writeText(lastResult).then(()=>showToast('COPIED'));}
+function copySec(el){const c=el.cloneNode(true);c.querySelector('.copy-hint')?.remove();navigator.clipboard.writeText(c.textContent.trim()).then(()=>showToast('COPIED'));}
+function saveResult(){
+  if(!lastResult)return;
+  const now=new Date();
+  const ts=`${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
+  const b=new Blob([lastResult],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`POVIS_${ts}.txt`;a.click();showToast('SAVED');
+}
+function openSite(url){window.open(url,'_blank');}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);
+}
+function updateClock(){
+  const n=new Date();
+  document.getElementById('clock').textContent=
+    `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}:${String(n.getSeconds()).padStart(2,'0')}`;
+}
+setInterval(updateClock,1000);updateClock();
+renderSidebar();
+</script>
+</body>
+</html>
